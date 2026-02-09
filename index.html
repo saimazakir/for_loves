@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Valentine Surprise ❤️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #d00000;
+            --heart-color: #ff4d6d;
+            --bg-light: #fff0f3;
+            --bg-dark: #ffccd5;
+        }
+
+        body {
+            margin: 0; padding: 0; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(135deg, var(--bg-light) 0%, var(--bg-dark) 100%);
+            font-family: 'Quicksand', sans-serif; overflow: hidden;
+        }
+
+        .heart {
+            position: absolute; color: var(--heart-color); opacity: 0.6;
+            animation: float 6s linear infinite; pointer-events: none; z-index: 1;
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px);
+            padding: 40px; border-radius: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center; z-index: 10; max-width: 450px; width: 90%; border: 2px solid white;
+        }
+
+        h1, h2 { font-family: 'Dancing Script', cursive; color: var(--primary-red); }
+        h1 { font-size: 2.8rem; margin-bottom: 20px; }
+
+        input {
+            padding: 15px; width: 80%; border: 2px solid var(--heart-color);
+            border-radius: 50px; outline: none; font-size: 1.1rem; margin-bottom: 20px; text-align: center;
+        }
+
+        button {
+            padding: 12px 35px; font-size: 1.1rem; background-color: var(--primary-red);
+            color: white; border: none; border-radius: 50px; cursor: pointer; font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        #custom-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 10000; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 20px; text-align: center;
+            max-width: 320px; border: 3px solid var(--heart-color);
+        }
+
+        /* Fixed No Button CSS */
+        #no-btn { 
+            background-color: #666; 
+            z-index: 9999; 
+            position: absolute;
+            white-space: nowrap;
+        }
+
+        #envelope-container { display: none; flex-direction: column; align-items: center; z-index: 10; }
+        .envelope-wrapper {
+            position: relative; cursor: pointer; width: 300px; height: 200px;
+            background: #ff4d6d; border-radius: 0 0 10px 10px; margin-top: 50px;
+        }
+        .envelope-wrapper::before {
+            content: ""; position: absolute; top: 0; left: 0; z-index: 4;
+            border-left: 150px solid transparent; border-right: 150px solid transparent;
+            border-top: 110px solid #ff758f; transform-origin: top; transition: 0.5s ease;
+        }
+        .envelope-wrapper.open::before { transform: rotateX(180deg); z-index: 0; }
+
+        .letter {
+            position: absolute; top: 5px; left: 10px; width: 280px; height: 180px;
+            background: white; padding: 25px; box-sizing: border-box; transition: 0.5s ease;
+            z-index: 2; opacity: 0; border-radius: 5px; 
+            font-family: 'Dancing Script', cursive; font-size: 1.35rem; 
+            line-height: 1.3; color: #444; overflow-y: auto; text-align: left;
+        }
+        .envelope-wrapper.open .letter {
+            transform: translateY(-140px); height: 350px; opacity: 1; z-index: 5;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop></audio>
+
+    <div id="custom-modal">
+        <div class="modal-content">
+            <h3 style="color: var(--primary-red);">Wait! ❤️</h3>
+            <p id="modal-text">Sorry, but what Tupur calls you by love?</p>
+            <button onclick="closeModal()">Try that</button>
+        </div>
+    </div>
+
+    <div id="login-screen" class="glass-panel">
+        <h2>Who is opening this? ❤️</h2>
+        <input type="text" id="name-input" placeholder="Type your name...">
+        <br>
+        <button onclick="startExperience()">Enter</button>
+    </div>
+
+    <div id="question-screen" class="glass-panel hidden">
+        <h1>Will you be my Valentine?</h1>
+        <div id="btn-container" style="position: relative; height: 150px; width: 100%; margin-top: 20px;">
+            <button id="yes-btn" onclick="showEnvelope()">Yes!</button>
+            <button id="no-btn" onmouseover="moveButton()" onclick="moveButton()">No</button>
+        </div>
+    </div>
+
+    <div id="envelope-container">
+        <div class="envelope-wrapper" id="main-env" onclick="toggleLetter()">
+            <div class="letter">
+                <p id="personalized-msg"></p>
+            </div>
+        </div>
+        <h2 style="margin-top: 50px;">Tap the envelope...</h2>
+    </div>
+
+    <script>
+        const userDb = {
+            "ohee": { file: "./ohee.mp3", msg: "Dear Ohee, You are the biggest lover girl around me. And not giving you something special for valentine feels so so wrong. Life has it's ups and down but the way you hug them all is something really amazes me. I always pray that you get someone who understands your love language and love you like you deserve to be. May all the upcoming valetine of your life be filled with loves and loves only. And do I have to tell you separately how much I love you?" },
+            "abonti": { file: "./abonti.mp3", msg: "Dear Abon, I know how much you look up to uncle when someone asks you for your type. I pray from the bottom of my heart that you get someone who loves you much much more than that. May all the upcoming valentine of you life be filled with all the love you deserve. And do I need to repeat my love for you?" },
+            "fariya": { file: "./fariya.mp3", msg: "Dear Faru, I know your defination of love is not something usual like you. But this is what makes you unique. Something makes you,you. May you find someone who notices every little details about you like you do for others. May all the upcoming valentines of your life be filled with the noticable love you want. And you know how much mino dino loves you." },
+            "esha": { file: "./esha_afsheen.mp3", msg: "Dear Afsheen, Valentine is the last thing that excites you I know. You are not the romantice person everyone know but that won't stop me from loving you. I know I haven't been there for you a while and this guilt kills me everyday. I am genuienly sorry for that. May our bond retrieve like before. Baby murgi loves you." },
+            "afsheen": { file: "./esha_afsheen.mp3", msg: "Dear Afsheen, Valentine is the last thing that excites you I know. You are not the romantice person everyone know but that won't stop me from loving you. I know I haven't been there for you a while and this guilt kills me everyday. I am genuienly sorry for that. May our bond retrieve like before. Baby murgi loves you." },
+            "abir": { file: "./abir.mp3", msg: "Dear Babui, Happy Valentines Day. Thank you for making me feel so loved, tolarating my hangriness, supporting me the most. I pray we celebrate all the valentines, ups & downs, laughter & cry of our life together. Alabuu infinity to the power infinity pakhi" }
+        };
+
+        let yesSize = 1;
+
+        function startExperience() {
+            const nameInput = document.getElementById('name-input').value.toLowerCase().trim();
+            if (userDb[nameInput]) {
+                const user = userDb[nameInput];
+                document.getElementById('personalized-msg').innerText = user.msg;
+                const audio = document.getElementById('bg-music');
+                audio.src = user.file;
+                audio.play().catch(e => console.log("Audio play deferred"));
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('question-screen').classList.remove('hidden');
+            } else {
+                document.getElementById('custom-modal').style.display = 'flex';
+            }
+        }
+
+        function moveButton() {
+            const noBtn = document.getElementById('no-btn');
+            const yesBtn = document.getElementById('yes-btn');
+            
+            // Make "Yes" bigger every time they try to click "No"
+            yesSize += 0.2;
+            yesBtn.style.transform = `scale(${yesSize})`;
+
+            // Calculate safe boundaries
+            const padding = 20;
+            const maxX = window.innerWidth - noBtn.offsetWidth - padding;
+            const maxY = window.innerHeight - noBtn.offsetHeight - padding;
+
+            // Generate random position within safe visible area
+            const randomX = Math.max(padding, Math.floor(Math.random() * maxX));
+            const randomY = Math.max(padding, Math.floor(Math.random() * maxY));
+
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+        }
+
+        function showEnvelope() {
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('envelope-container').style.display = 'flex';
+        }
+
+        function toggleLetter() {
+            document.getElementById('main-env').classList.toggle('open');
+        }
+
+        function closeModal() { document.getElementById('custom-modal').style.display = 'none'; }
+
+        // Heart animation
+        setInterval(() => {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = (Math.random() * 3 + 3) + 's';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 6000);
+        }, 400);
+    </script>
+</body>
+</html>
